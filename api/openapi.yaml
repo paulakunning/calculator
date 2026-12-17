@@ -1,0 +1,390 @@
+openapi: 3.1.0
+info:
+  title: Calculator API
+  version: 1.0.0
+  description: |
+    Arithmetic operations for the calculator frontend. Every operation is a
+    `POST /api/v1/{operation}` with a JSON body.
+
+    ## Responses not listed per path
+
+    These use the same `Error` shape as every other error from `/api/v1/*`
+    (A11), with `Content-Type: application/json`.
+
+    - **404 `UNKNOWN_OPERATION`**: `{operation}` is not one of the paths below,
+      e.g. `POST /api/v1/modulo`.
+    - **405 `METHOD_NOT_ALLOWED`**: any method other than POST on
+      `/api/v1/{operation}`. The response includes the header `Allow: POST`.
+    - **500 `INTERNAL_ERROR`**: any unexpected error. It cannot be reached by
+      design and exists as a safety net.
+
+    ## Rules
+
+    - **A2**: numbers are IEEE 754 float64 on both sides. JSON has no NaN or
+      Infinity, and literals that overflow float64 (e.g. `1e400`) fail to
+      parse, so they get a 400.
+    - **A7**: negative zero is returned as `0`.
+    - **A8**: `power(0, 0)` = 1, following Go's `math.Pow`.
+    - **A9**: percentage is unary and returns `a / 100`.
+    - **A10**: floating-point artifacts are returned as-is, e.g.
+      `add(0.1, 0.2)` returns `0.30000000000000004`. Clients round for display.
+
+    Request bodies are documented as `application/json`; the server parses the
+    body as JSON whatever the `Content-Type` header says.
+servers:
+  - url: http://localhost:8080
+    description: Local server (Docker or `go run`)
+security: []
+paths:
+  /api/v1/add:
+    post:
+      operationId: add
+      summary: Add two numbers
+      description: Returns `a + b`.
+      requestBody:
+        $ref: '#/components/requestBodies/Binary'
+      responses:
+        '200':
+          description: The sum.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 9
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ResultOutOfRange'
+  /api/v1/subtract:
+    post:
+      operationId: subtract
+      summary: Subtract two numbers
+      description: Returns `a - b`.
+      requestBody:
+        $ref: '#/components/requestBodies/Binary'
+      responses:
+        '200':
+          description: The difference.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 3
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ResultOutOfRange'
+  /api/v1/multiply:
+    post:
+      operationId: multiply
+      summary: Multiply two numbers
+      description: Returns `a × b`.
+      requestBody:
+        $ref: '#/components/requestBodies/Binary'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 18
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ResultOutOfRange'
+  /api/v1/divide:
+    post:
+      operationId: divide
+      summary: Divide two numbers
+      description: Returns `a ÷ b`.
+      requestBody:
+        $ref: '#/components/requestBodies/Binary'
+      responses:
+        '200':
+          description: The quotient.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: |
+            `b` is 0, or the quotient overflows float64 (A1: the request was
+            understood but is mathematically invalid).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                divisionByZero:
+                  summary: divide(1, 0)
+                  value:
+                    error:
+                      code: DIVISION_BY_ZERO
+                      message: cannot divide by zero
+                resultOutOfRange:
+                  summary: divide(1e308, 0.1)
+                  value:
+                    error:
+                      code: RESULT_OUT_OF_RANGE
+                      message: result is out of range
+  /api/v1/power:
+    post:
+      operationId: power
+      summary: Raise a number to a power
+      description: Returns `a` raised to `b`. `power(0, 0)` is 1 (A8).
+      requestBody:
+        $ref: '#/components/requestBodies/Binary'
+      responses:
+        '200':
+          description: The power.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 216
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: |
+            The result is NaN (`UNDEFINED_RESULT`) or ±Infinity
+            (`RESULT_OUT_OF_RANGE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                undefinedResult:
+                  summary: power(-8, 0.5)
+                  value:
+                    error:
+                      code: UNDEFINED_RESULT
+                      message: result is undefined
+                resultOutOfRange:
+                  summary: power(10, 400)
+                  value:
+                    error:
+                      code: RESULT_OUT_OF_RANGE
+                      message: result is out of range
+                zeroToNegativePower:
+                  summary: power(0, -1)
+                  value:
+                    error:
+                      code: RESULT_OUT_OF_RANGE
+                      message: result is out of range
+  /api/v1/sqrt:
+    post:
+      operationId: sqrt
+      summary: Square root of a number
+      description: Returns `√a`. Sending `b` is a 400 (A4).
+      requestBody:
+        $ref: '#/components/requestBodies/Unary'
+      responses:
+        '200':
+          description: The square root.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 4
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: '`a` is negative.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidOperand:
+                  summary: sqrt(-9)
+                  value:
+                    error:
+                      code: INVALID_OPERAND
+                      message: cannot take the square root of a negative number
+  /api/v1/percentage:
+    post:
+      operationId: percentage
+      summary: Percentage of a number
+      description: |
+        Returns `a / 100` (A9). Sending `b` is a 400 (A4). There is no 422:
+        a finite float64 divided by 100 is always finite.
+      requestBody:
+        $ref: '#/components/requestBodies/Unary'
+      responses:
+        '200':
+          description: The percentage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                result: 0.16
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /healthz:
+    get:
+      operationId: healthz
+      summary: Health check
+      description: Used by the Docker HEALTHCHECK.
+      responses:
+        '200':
+          description: The server is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+              example:
+                status: ok
+components:
+  schemas:
+    Operand:
+      type: number
+      format: double
+      description: A finite float64 (A2).
+    BinaryRequest:
+      type: object
+      required: [a, b]
+      additionalProperties: false
+      properties:
+        a:
+          $ref: '#/components/schemas/Operand'
+        b:
+          $ref: '#/components/schemas/Operand'
+    UnaryRequest:
+      type: object
+      required: [a]
+      additionalProperties: false
+      properties:
+        a:
+          $ref: '#/components/schemas/Operand'
+    Result:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: number
+          format: double
+          description: |
+            Always finite. Negative zero is returned as `0` (A7), and
+            floating-point artifacts are kept as-is (A10).
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - INVALID_REQUEST
+                - UNKNOWN_OPERATION
+                - METHOD_NOT_ALLOWED
+                - PAYLOAD_TOO_LARGE
+                - DIVISION_BY_ZERO
+                - INVALID_OPERAND
+                - UNDEFINED_RESULT
+                - RESULT_OUT_OF_RANGE
+                - INTERNAL_ERROR
+            message:
+              type: string
+              description: Human-readable; clients may show it as-is.
+  requestBodies:
+    Binary:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BinaryRequest'
+          example:
+            a: 6
+            b: 3
+    Unary:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UnaryRequest'
+          example:
+            a: 16
+  responses:
+    BadRequest:
+      description: |
+        The request could not be understood (A1): malformed JSON, wrong types,
+        unknown fields, a missing operand (A3), `b` sent to a unary operation
+        (A4), or trailing data after the JSON value (A5). A missing operand is
+        not the same as `0`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            malformedJson:
+              summary: Body is not valid JSON
+              value:
+                error:
+                  code: INVALID_REQUEST
+                  message: request body is not valid JSON
+            missingOperand:
+              summary: Body is {"a":1} on a binary operation
+              value:
+                error:
+                  code: INVALID_REQUEST
+                  message: missing operand "b"
+            unknownField:
+              summary: Body is {"a":1,"c":2}
+              value:
+                error:
+                  code: INVALID_REQUEST
+                  message: unknown field "c"
+    PayloadTooLarge:
+      description: The body is over 1 KB (1024 bytes) (A6).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: PAYLOAD_TOO_LARGE
+              message: request body must not exceed 1024 bytes
+    ResultOutOfRange:
+      description: |
+        The result overflows float64 to ±Infinity (A1: the request was
+        understood but is mathematically invalid).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: RESULT_OUT_OF_RANGE
+              message: result is out of range
