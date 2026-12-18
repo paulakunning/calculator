@@ -4,6 +4,7 @@ import type { Key } from '../calculator/reducer'
 import { useCalculator } from '../calculator/useCalculator'
 import { Display } from './Display'
 import { Keypad } from './Keypad'
+import './calculator.css'
 
 const SYMBOLS: Record<BinaryOperation, string> = {
   add: '+',
