@@ -3,12 +3,11 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/paulakunning/calculator/backend/internal/calculator"
 )
@@ -116,46 +115,38 @@ func handleOperation(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]float64{"result": result})
 }
 
-var errTrailingData = errors.New("trailing data after the JSON value")
-
 func decode(body io.Reader) (*request, error) {
-	dec := json.NewDecoder(body)
-	dec.DisallowUnknownFields()
-	// A pointer stays nil for a null body, which is not a JSON object either.
-	var req *request
-	if err := dec.Decode(&req); err != nil {
+	data, err := io.ReadAll(body)
+	if err != nil {
 		return nil, err
 	}
-	// RawMessage accepts any value, so trailing data is never misreported as an
-	// unknown field or a type error.
-	var extra json.RawMessage
-	if err := dec.Decode(&extra); err != io.EOF {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			return nil, err
-		}
-		return nil, errTrailingData
+	// v2 matches names case-sensitively and rejects duplicate names, which v1
+	// accepts. A pointer stays nil for a null body.
+	var req *request
+	if err := json.Unmarshal(data, &req, json.RejectUnknownMembers(true)); err != nil {
+		return nil, err
 	}
 	return req, nil
 }
 
 func writeDecodeError(w http.ResponseWriter, err error) {
 	var tooLarge *http.MaxBytesError
-	var typeErr *json.UnmarshalTypeError
+	var semErr *json.SemanticError
 	msg := "request body is not valid JSON"
 	switch {
 	case errors.As(err, &tooLarge):
 		writeError(w, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE",
 			fmt.Sprintf("request body must not exceed %d bytes", maxBodyBytes))
 		return
-	case errors.As(err, &typeErr) && typeErr.Field == "":
-		msg = "request body must be a JSON object"
-	case errors.As(err, &typeErr):
-		msg = fmt.Sprintf("operand %q must be a valid number", typeErr.Field)
-	default:
-		// encoding/json reports unknown fields only as text: `json: unknown field "c"`.
-		if field, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
-			msg = "unknown field " + field
+	case errors.As(err, &semErr):
+		name := semErr.JSONPointer.LastToken()
+		switch {
+		case errors.Is(err, json.ErrUnknownName):
+			msg = fmt.Sprintf("unknown field %q", name)
+		case name == "":
+			msg = "request body must be a JSON object"
+		default:
+			msg = fmt.Sprintf("operand %q must be a valid number", name)
 		}
 	}
 	writeError(w, http.StatusBadRequest, "INVALID_REQUEST", msg)
@@ -168,5 +159,5 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	json.MarshalWrite(w, v, json.Deterministic(true))
 }
