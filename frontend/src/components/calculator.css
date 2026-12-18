@@ -1,0 +1,172 @@
+:root {
+  --page: #eeccff;
+  --card: #fafafc;
+  --screen: #ebf3f2;
+  --key: #ecf0f2;
+  --equals: #e1adcb;
+  --ink: #2e3440;
+  --ink-muted: #55606b;
+  --ink-operator: #7a3e8e;
+  --ink-equals: #3a2340;
+  --error: #a4161a;
+  --light: #ffffff;
+  --shade: rgb(150 166 190 / 0.55);
+  --shade-pink: rgb(176 104 148 / 0.5);
+  --shade-screen: rgb(140 170 166 / 0.45);
+  --gap: clamp(10px, 3.2vw, 16px);
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  /* The card is 1.5 × its width + 134 px tall, plus 32 px of page padding: capping the
+     width by the viewport height keeps the whole card visible without scrolling. */
+  grid-template-columns: min(100%, 360px, calc((100dvh - 166px) / 1.5));
+  place-content: center;
+  padding: 16px;
+  background: var(--page);
+}
+
+.calculator {
+  padding: clamp(18px, 5vw, 28px);
+  border-radius: 40px;
+  background: var(--card);
+  box-shadow:
+    0 28px 60px rgb(92 40 120 / 0.18),
+    0 6px 18px rgb(92 40 120 / 0.1);
+}
+
+.display {
+  container-type: inline-size;
+  margin-bottom: clamp(18px, 5vw, 26px);
+  padding: 18px 22px;
+  border-radius: 28px;
+  background: var(--screen);
+  box-shadow:
+    inset 6px 6px 12px var(--shade-screen),
+    inset -6px -6px 12px var(--light);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.display-pending {
+  min-height: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--ink-muted);
+}
+
+/* Sizes cap at the cqi value so 10, 14 and 18 characters still fit a 375 px screen. */
+.display-value {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 4.25rem;
+  font-size: min(3.25rem, 15cqi);
+  font-weight: 300;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.display-value[data-size='medium'] {
+  font-size: min(2.5rem, 11cqi);
+}
+
+.display-value[data-size='small'] {
+  font-size: min(1.875rem, 8.5cqi);
+}
+
+.display-error {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--error);
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+}
+
+.key {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--key);
+  box-shadow:
+    -5px -5px 10px var(--light),
+    5px 5px 12px var(--shade);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 120ms ease-out;
+}
+
+.key-operator {
+  color: var(--ink-operator);
+  font-size: 1.625rem;
+}
+
+.key-zero {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  border-radius: 999px;
+}
+
+.key-equals {
+  grid-row: span 2;
+  aspect-ratio: auto;
+  border-radius: 999px;
+  background: var(--equals);
+  box-shadow:
+    -5px -5px 10px var(--light),
+    5px 5px 12px var(--shade-pink);
+  font-size: 1.75rem;
+  color: var(--ink-equals);
+}
+
+.key:active:not([aria-disabled='true']) {
+  box-shadow:
+    inset 4px 4px 8px var(--shade),
+    inset -4px -4px 8px var(--light);
+}
+
+.key-equals:active:not([aria-disabled='true']) {
+  box-shadow:
+    inset 4px 4px 8px var(--shade-pink),
+    inset -4px -4px 8px rgb(255 255 255 / 0.6);
+}
+
+.key:focus-visible {
+  outline: 3px solid var(--ink-operator);
+  outline-offset: 3px;
+}
+
+.key[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    transition: none;
+  }
+}
