@@ -160,7 +160,15 @@ frontend/src/
 
 **Keys**: 0–9, `.`, `±`, `⌫`, `AC`, `+ − × ÷`, `xʸ`, `√`, `%`, `=`.
 
-**Keyboard**: digits, `.`, `+ - * / ^`, `%`, Enter or `=`, Backspace, Escape (clear).
+**Keyboard**: digits, `.`, `+ - * / ^`, `%`, `r` (square root), `n` (toggle sign),
+Enter or `=`, Backspace, Escape (clear). Keys pressed with Ctrl, Meta or Alt are
+ignored, so browser shortcuts such as Cmd+R keep working.
+
+**Display**: the value, and above it in smaller text the pending operation, e.g. `2 +`
+(`2 ^` for power), with the exact operand that will be sent. The pending line is
+derived from the state, is plain text outside the live region, stays while the second
+operand is typed and disappears when nothing is pending. Long error messages use a
+smaller size and wrap.
 
 **UI rules** (immediate execution, no precedence; tests reference these IDs)
 - **U1** `2 + 3 ×` sends add(2,3), shows 5 and keeps × pending.
@@ -177,7 +185,8 @@ frontend/src/
   `AC` resets everything.
 - **U11** API errors show their message in the display, with `role="alert"`; network or
   timeout errors show "Can't reach the server".
-- **U12** All keys are disabled while a request is in flight.
+- **U12** All keys are disabled while a request is in flight (`aria-disabled`, so a
+  focused key keeps its focus).
 - **U13** Results are rounded for display to 12 significant digits
   (`Number(x.toPrecision(12))`), so 0.1 + 0.2 shows `0.3`. Long values shrink the font.
   Later operations use the displayed value: what you see is what gets computed.
@@ -188,8 +197,12 @@ frontend/src/
 **Accessibility**: real `<button>` elements, `aria-label` on symbol keys (e.g.
 "square root"), an `aria-live="polite"` display, and visible focus.
 
-**Visual style**: to be defined from a reference the author will provide. It does not
-affect the architecture above.
+**Visual style**: soft UI (neumorphic). A lilac page (`#eeccff`) with a centered
+off-white card (`#fafafc`); a pale aqua display (`#ebf3f2`) with an inset shadow; round
+light-grey keys (`#ecf0f2`) with a double soft shadow that turns inset when pressed. `=`
+is a pink (`#e1adcb`) vertical pill and `0` a wide pill. Text meets WCAG AA contrast,
+focus shows a visible ring, disabled keys are dimmed, and transitions respect
+`prefers-reduced-motion`. System fonts only, with tabular numbers in the display.
 
 ## 8. Testing strategy (TDD: failing test, then implementation, then refactor)
 
