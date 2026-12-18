@@ -42,6 +42,8 @@ var cases = []struct {
 	{"A4 unary rejects b", "POST", "/api/v1/sqrt", `{"a":9,"b":1}`, 400, invalid(`unexpected operand \"b\"`), ""},
 	{"A5 unknown field", "POST", "/api/v1/add", `{"a":1,"b":2,"c":3}`, 400, invalid(`unknown field \"c\"`), ""},
 	{"A5 trailing data", "POST", "/api/v1/add", `{"a":1,"b":2}{}`, 400, invalid("request body is not valid JSON"), ""},
+	{"A5 field names are case-sensitive", "POST", "/api/v1/add", `{"A":2,"b":3}`, 400, invalid(`unknown field \"A\"`), ""},
+	{"A5 duplicate field", "POST", "/api/v1/add", `{"a":1,"a":5,"b":1}`, 400, invalid("request body is not valid JSON"), ""},
 	{"malformed JSON", "POST", "/api/v1/add", `{"a":`, 400, invalid("request body is not valid JSON"), ""},
 	{"empty body", "POST", "/api/v1/add", ``, 400, invalid("request body is not valid JSON"), ""},
 	{"null body", "POST", "/api/v1/add", `null`, 400, invalid("request body must be a JSON object"), ""},
