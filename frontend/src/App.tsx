@@ -1,11 +1,9 @@
 import { Calculator } from './components/Calculator'
 
-function App() {
+export function App() {
   return (
     <main>
       <Calculator />
     </main>
   )
 }
-
-export default App

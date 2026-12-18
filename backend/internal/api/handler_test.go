@@ -44,7 +44,7 @@ var cases = []struct {
 	{"A5 trailing data", "POST", "/api/v1/add", `{"a":1,"b":2}{}`, 400, invalid("request body is not valid JSON"), ""},
 	{"A5 field names are case-sensitive", "POST", "/api/v1/add", `{"A":2,"b":3}`, 400, invalid(`unknown field \"A\"`), ""},
 	{"A5 duplicate field", "POST", "/api/v1/add", `{"a":1,"a":5,"b":1}`, 400, invalid("request body is not valid JSON"), ""},
-	{"malformed JSON", "POST", "/api/v1/add", `{"a":`, 400, invalid("request body is not valid JSON"), ""},
+	{"A1 malformed JSON is 400", "POST", "/api/v1/add", `{"a":`, 400, invalid("request body is not valid JSON"), ""},
 	{"empty body", "POST", "/api/v1/add", ``, 400, invalid("request body is not valid JSON"), ""},
 	{"null body", "POST", "/api/v1/add", `null`, 400, invalid("request body must be a JSON object"), ""},
 	{"body is not an object", "POST", "/api/v1/add", `[1]`, 400, invalid("request body must be a JSON object"), ""},
@@ -63,7 +63,7 @@ var cases = []struct {
 	{"method not allowed", "GET", "/api/v1/add", ``, 405,
 		`{"error":{"code":"METHOD_NOT_ALLOWED","message":"method GET is not allowed"}}`, "POST"},
 
-	{"divide by zero", "POST", "/api/v1/divide", `{"a":1,"b":0}`, 422,
+	{"A1 divide by zero is 422", "POST", "/api/v1/divide", `{"a":1,"b":0}`, 422,
 		`{"error":{"code":"DIVISION_BY_ZERO","message":"cannot divide by zero"}}`, ""},
 	{"sqrt negative", "POST", "/api/v1/sqrt", `{"a":-1}`, 422,
 		`{"error":{"code":"INVALID_OPERAND","message":"cannot take the square root of a negative number"}}`, ""},

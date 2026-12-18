@@ -820,3 +820,97 @@ at four gaps in this prompt.
 - to keep `~/Dev/calculator` in Block 0, since it is the repository itself;
 - to include this block;
 - to use the Block 6 approval as I typed it.
+
+### Final verification (2026-12-18)
+
+**Prompt:**
+
+````markdown
+## Context
+PR #7 (README, PROMPTS.md and design update) is merged into main. This prompt covers
+Task 11 only, the final check before the repository is made public and submitted.
+The reviewer will clone the repository and follow the README.
+
+## Goal
+Confirm that a reviewer who follows the README word for word gets exactly what it
+documents, that every rule in the design is covered, and that the code is clean
+enough to submit.
+
+## Requirements
+1. Fresh clone: clone the repository with `gh repo clone paulakunning/calculator`
+   into a new temporary folder and follow the README literally from there, in order:
+   - every command runs as written;
+   - the `make coverage` numbers match the README table;
+   - the app works with the two terminals and with `make docker-run`;
+   - every `curl` example returns the documented status and body (the `Date` header
+     is the only difference allowed).
+2. Traceability: check docs/design.md §10 against the code. Every rule (A1–A11,
+   U1–U14) and every requirement in the table has a test that exists and passes.
+3. Clean-up review of the whole repository, looking for: comments that restate the
+   code, dead or unused code, TODOs, leftover debug output, inconsistent naming,
+   anything that only made sense during development, and anything the README or
+   design states that the code contradicts.
+4. Report every finding as a list: file, line, the problem, and the fix you propose.
+   Do not change anything before I approve the list. If there are no findings, say
+   so.
+5. If I approve fixes: branch `fix/<short-description>` from main, apply them, run
+   `make test`, stage, and wait for my review. After my approval: atomic commits,
+   push, PR, wait for CI. I merge the PR myself.
+- If you find a case the plan, the design and this prompt do not cover, stop and ask
+  me instead of deciding.
+
+## Checkpoints
+- After steps 1–3: the report, then wait.
+- Making the repository public: only after my explicit OK, once main has CI green,
+  with `gh repo edit paulakunning/calculator --visibility public
+  --accept-visibility-change-consequences`. Then confirm it with `gh repo view`.
+
+## Out of scope
+No new features or refactors beyond the findings I approve. Do not submit anything.
+
+## Done when
+- The fresh clone matches the README in every step.
+- Every rule in §10 maps to a passing test.
+- All approved fixes are merged and CI is green on main.
+- The repository is public.
+````
+
+**What the AI produced:** a fresh clone that matched the README in every step:
+
+- `make test` and `make coverage` passed, with the documented numbers.
+- The app worked with the two terminals and with `make docker-run`.
+- All ten `curl` examples returned the documented responses.
+
+It mapped every rule in §10 to a passing test, and reported six findings:
+
+- No test name carried rule A1.
+- The OpenAPI 404 description did not cover unmatched `/api/` paths.
+- Leftovers from the Vite template remained in `vite.config.ts`, the tsconfig files
+  and `frontend/.gitignore`.
+- `App` used a default export.
+
+**What I decided or changed:** I approved all six fixes and the change to public
+visibility:
+
+````markdown
+Apply all six fixes, no further review needed. Also add this Task 11 prompt to
+PROMPTS.md (Phase 2, "Final verification"), taken from prompts-log.md, with this
+message as the follow-up; its result: the six fixes in this PR.
+
+1. Branch `fix/final-cleanup` from main, apply the fixes, run `make test`,
+   `npm run lint` and `npx tsc -b` in frontend/.
+2. Commit, push and open the PR, then wait for CI:
+   - `test: tag the 400 vs 422 tests with rule A1`
+   - `docs: document 404 for unmatched API paths in OpenAPI`
+   - `chore: remove frontend template leftovers` (findings 3, 4 and 5)
+   - `refactor: use a named export for App`
+   - `docs: add final verification to prompts log`
+3. Wait until I merge the PR (check with `gh pr view` every minute). Then switch to
+   main, pull, and wait for CI on main to be green.
+4. This is my explicit OK to make the repository public at that point:
+   `gh repo edit paulakunning/calculator --visibility public
+   --accept-visibility-change-consequences`. Confirm with `gh repo view` and give me
+   the public URL.
+````
+
+Result: the six fixes in this PR.
