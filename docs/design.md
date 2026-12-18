@@ -108,7 +108,9 @@ method with a plain-text 405, which breaks A11.
 - **A3** A missing operand is a 400, distinct from an operand equal to `0` (decoded into
   `*float64`).
 - **A4** A unary operation that receives `b` returns 400.
-- **A5** Unknown fields and trailing data after the JSON value return 400.
+- **A5** Unknown fields and trailing data after the JSON value return 400. Field names
+  are case-sensitive (`{"A":1}` is an unknown field), and duplicate names are rejected
+  as invalid JSON.
 - **A6** A body over 1 KB returns 413.
 - **A7** Negative zero is returned as `0`.
 - **A8** `power(0, 0)` = 1, following Go's `math.Pow`, as most calculators do.
