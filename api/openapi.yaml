@@ -12,7 +12,8 @@ info:
     (A11), with `Content-Type: application/json`.
 
     - **404 `UNKNOWN_OPERATION`**: `{operation}` is not one of the paths below,
-      e.g. `POST /api/v1/modulo`.
+      e.g. `POST /api/v1/modulo`, or a path under `/api/` matches no route, e.g.
+      `POST /api/v1/add/extra`.
     - **405 `METHOD_NOT_ALLOWED`**: any method other than POST on
       `/api/v1/{operation}`. The response includes the header `Allow: POST`.
     - **500 `INTERNAL_ERROR`**: any unexpected error. It cannot be reached by
