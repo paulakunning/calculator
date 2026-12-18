@@ -87,7 +87,7 @@ which gives the same single origin.
 | Status | Code | When |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Malformed JSON, wrong types, unknown fields, missing operand, `b` sent to a unary operation, trailing data after the JSON value |
-| 404 | `UNKNOWN_OPERATION` | `{operation}` is not in the table |
+| 404 | `UNKNOWN_OPERATION` | `{operation}` is not in the table, or a path under `/api/` matches no route (e.g. `/api/v1/add/extra`) |
 | 405 | `METHOD_NOT_ALLOWED` | Any method other than POST on `/api/v1/{operation}`; response includes `Allow: POST` |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 1 KB |
 | 422 | `DIVISION_BY_ZERO` | divide with b = 0 |
@@ -137,9 +137,11 @@ backend/
   (`ErrDivisionByZero`, `ErrNegativeSqrt`, `ErrUndefined`, `ErrOutOfRange`), and a single
   helper checks for NaN or Inf after every operation.
 - `api`: one handler with a lookup table `map[string]operation`, where each entry holds
-  the operation's arity and function. Decoding uses
-  `http.MaxBytesReader` + `json.Decoder.DisallowUnknownFields()` + a check for trailing
-  data. Errors are mapped with `errors.Is`.
+  the operation's arity and function. Decoding reads the body with `io.ReadAll` over
+  `http.MaxBytesReader`, then calls `json.Unmarshal` from `encoding/json/v2` with
+  `json.RejectUnknownMembers(true)`. v2 also rejects trailing data and duplicate names,
+  and matches names case-sensitively (A5). Calculator errors are mapped with
+  `errors.Is`, decoding errors with `errors.As`.
 - `main`: `http.Server` with read/write/idle timeouts. Shutdown on SIGINT/SIGTERM uses
   `signal.NotifyContext` + `Shutdown`. If `STATIC_DIR` is set, the server serves it at `/`.
 - Handlers keep no state, so the concurrent requests `net/http` runs (one goroutine per
@@ -177,8 +179,8 @@ smaller size and wrap.
 - **U4** `√` and `%` apply right away to the displayed value.
 - **U5** Typing a digit after a result starts a new number.
 - **U6** Pressing any key while an error is shown clears it and starts fresh.
-- **U7** At most 15 significant digits can be typed, so input never loses float64
-  precision.
+- **U7** At most 15 digits can be typed, so input never loses float64 precision. `-`
+  and `.` do not count; a leading `0` (as in `0.5`) does.
 - **U8** One decimal point per number; `.` on an empty entry gives `0.`.
 - **U9** Leading zeros are collapsed.
 - **U10** `±` toggles the sign of the current entry; `⌫` deletes its last character;
@@ -233,7 +235,8 @@ focus shows a visible ring, disabled keys are dimmed, and transitions respect
   2. Go builds a static binary (`CGO_ENABLED=0`).
   3. A minimal runtime image gets the binary and `dist/`, with `STATIC_DIR` set.
   `docker build -t calculator . && docker run -p 8080:8080 calculator`.
-- GitHub Actions: on every push and PR, run both test suites with coverage.
+- GitHub Actions: on every push to `main` and every PR, run gofmt, `go vet`, oxlint and
+  `tsc`, and both test suites with coverage.
 - `README.md`: overview, prerequisites, running locally (two terminals), running with
   Docker, running tests and coverage, API examples with `curl` (success and each error),
   design decisions and assumptions (summarized from this document), possible
